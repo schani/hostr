@@ -10,7 +10,8 @@ Live at **https://hostr.flingit.run**.
 - GET is public. POST requires a bearer API key.
 - Each user has a name and is scoped to `/<their-name>/...` — they can only write under their own subtree.
 - Uploads overwrite by path (no overwrite check). `created_at` is preserved across overwrites; `modified_at` is bumped.
-- No delete or list endpoints.
+- DELETE requires a bearer API key and is scoped to the caller's `/<username>/...` subtree.
+- No list endpoint.
 - Per-user Claude Code skill served at `/SKILL.md` (auth'd, with the caller's name and token baked in).
 
 ## API
@@ -38,6 +39,15 @@ GET /<username>/<path>
 - Exact match wins.
 - Trailing slash is ignored.
 - Fallback: if no exact match, tries `<path>/index.html`.
+
+### Delete (auth'd)
+
+```
+DELETE /<username>/<path>
+Authorization: Bearer <api_key>
+```
+
+Deletes only files under the caller's own `/<username>/...` subtree. Exact match wins; if no exact match exists, it tries `<path>/index.html`.
 
 ### Personalized skill
 

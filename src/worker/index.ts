@@ -159,6 +159,7 @@ const SKILL_TEMPLATE = [
   "",
   "- Always set `Content-Type` to match the file. Use `--data-binary @file` to preserve bytes.",
   "- Re-POSTing to a path overwrites it — there is no overwrite check.",
+  "- DELETE with the same bearer token removes files under your `/<username>/...` subtree.",
   "- For folder-style URLs, upload `<path>/index.html`; it serves at both `/<path>` and `/<path>/`.",
   "",
 ].join("\n");
@@ -403,6 +404,43 @@ app.post("/api/token", async (c) => {
   }
 
   return c.json({ slug, token: apiKey }, 200, NO_CACHE_HEADERS);
+});
+
+app.delete("*", async (c) => {
+  const url = new URL(c.req.url);
+  if (url.pathname.startsWith("/api/")) return c.notFound();
+
+  const apiKey = bearerToken(c.req.header("authorization"));
+  if (!apiKey) {
+    return c.json({ error: "Missing Authorization: Bearer <api_key>" }, 401);
+  }
+  const user = await db
+    .prepare("SELECT name FROM users WHERE api_key = ?")
+    .bind(apiKey)
+    .first<{ name: string }>();
+  if (!user) return c.json({ error: "Invalid API key" }, 401);
+
+  const path = normalizePath(url.pathname);
+  if (path === null) return c.json({ error: "Invalid path" }, 400);
+  if (!path) return c.json({ error: "Path required" }, 400);
+
+  const firstSegment = path.split("/")[0];
+  if (firstSegment !== user.name) {
+    return c.json({ error: `Path must start with /${user.name}` }, 403);
+  }
+
+  let key = path;
+  let file = await storage.head(key);
+  if (!file) {
+    key = `${path}/index.html`;
+    file = await storage.head(key);
+  }
+  if (!file) return c.notFound();
+
+  await storage.delete(key);
+  await db.prepare("DELETE FROM uploads WHERE path = ?").bind(key).run();
+
+  return c.json({ ok: true, path: "/" + key });
 });
 
 app.post("*", async (c) => {
