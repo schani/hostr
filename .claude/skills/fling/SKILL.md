@@ -251,7 +251,7 @@ Slugs must be:
 
 ### Authentication
 
-If the user isn't logged in (no token stored), help them authenticate. Tell the user explicitly that you can log them in or sign them up, and that they don't need to go anywhere or do anything to do that, other than telling you.
+If the user isn't logged in to Fling (no token stored), help them authenticate. Tell the user explicitly that you can log them in or sign them up, and that they don't need to go anywhere or do anything to do that, other than telling you.
 
 **New user:** Sign up with email and name:
 ```bash
@@ -328,7 +328,7 @@ This gives collaborators:
 - **Database operations cannot be at module top-level** - They must be inside route handlers or functions called by them.
 - **Secrets throw on missing** - No default values. Use `fling secret set` to configure.
 - **Use workflows for long-running or important cron jobs** - Cron jobs should not run more than a few minutes. For longer jobs, as well as for cron jobs that must run even if failures happen, kick off a workflow.
-- **Use /api prefix for backend routes** - Required for Vite proxy during development.
+- **Use /api prefix for backend routes** - Required for Vite proxy during development. Built-in auth routes live under `/api/auth/*` so they work with the same proxy.
 - **Run commands yourself** - You have bash access. Don't ask the user to run `fling it`, `fling dev`, `npm start`, etc. Execute them directly.
 - **Reserved paths (`/__*`)** - Paths starting with `/__` are reserved for internal platform use (e.g., `/__cron` for cron jobs). Do not create routes with these prefixes.
 - **Feedback** - If the user encounters problems that directly or indirectly have to do with fling, suggest to them leaving feedback. Details in `references/FEEDBACK.md`.
